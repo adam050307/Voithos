@@ -3,7 +3,7 @@
 /* ══════════════════════════════════════════════════════════════════
    VOITHOS — landing. Built on Agora's homepage, section for section:
    hero + glass card · split "real" section · scripted chat · framed
-   live panel · numbers · closing CTA. Black and red.
+   live panel · numbers · closing CTA. Black and red...
    ══════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useRef, useState, useCallback } from "react";
