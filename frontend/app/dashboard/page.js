@@ -11,7 +11,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import s from "./dashboard.module.css";
-import { VideoBackdrop, Wordmark } from "../components/Chrome";
+import { Wordmark } from "../components/Chrome";
+import { Backdrop } from "../components/Backdrop";
 import { useVoithos, api, plain, headline, ago, fmtDuration, langName, isEnglish } from "../lib/api";
 
 const CAREGIVERS = ["Nurse Amira", "Aide Marc", "Nurse Priya", "Nurse Daniel"];
@@ -109,7 +110,7 @@ export default function Dashboard() {
 
   return (
     <div className={s.root}>
-      <VideoBackdrop />
+      <Backdrop calm />
 
       <header className={s.bar}>
         <Wordmark />
@@ -149,10 +150,15 @@ export default function Dashboard() {
             </p>
           </div>
           <div className={s.tools}>
-            <button className={s.ghost} onClick={simulate} disabled={!!busy}>Simulate</button>
-            <button className={s.ghost} onClick={() => run("Load demo", api.seed)} disabled={!!busy}>Load demo afternoon</button>
-            <button className={s.ghost} onClick={() => run("Reset", api.reset)} disabled={!!busy}>Reset</button>
             <a className={s.ghost} href="../bedside/" target="_blank" rel="noopener">Open bedside</a>
+            <details className={s.demoMenu}>
+              <summary className={s.ghost}>Demo</summary>
+              <div className={s.demoList}>
+                <button className={s.ghost} onClick={simulate} disabled={!!busy}>Simulate a request</button>
+                <button className={s.ghost} onClick={() => run("Load demo", api.seed)} disabled={!!busy}>Load demo afternoon</button>
+                <button className={s.ghost} onClick={() => run("Reset", api.reset)} disabled={!!busy}>Reset</button>
+              </div>
+            </details>
           </div>
         </div>
         {err && <p className={s.err}>{err}</p>}
@@ -241,26 +247,11 @@ export default function Dashboard() {
             {insights?.length
               ? <ul className={s.notes}>{insights.map((i) => <li key={i.id} className={i.severity === "high" ? s.noteHot : i.severity === "medium" ? s.noteMed : ""}>{i.text}</li>)}</ul>
               : <p className={s.empty}>Patterns appear once there&apos;s some history. Try &ldquo;Load demo afternoon&rdquo;.</p>}
-            {top.length > 0 && (
-              <div className={s.top}>
-                {top.map(([k, n]) => (
-                  <div key={k} className={s.topRow}><span>{k.replace(/_/g, " ")}</span><span className={s.topBar}><i style={{ width: `${(n / top[0][1]) * 100}%` }} /></span><b>{n}</b></div>
-                ))}
-              </div>
-            )}
           </section>
 
           <section className={`${s.glass} ${s.pCard}`}>
             <p className={s.laneHead}><span>Pain today</span></p>
             <PainChart series={stats?.pain_series} />
-            <p className={s.laneHead} style={{ marginTop: "1rem" }}><span>Requests by hour</span></p>
-            <div className={s.hours}>
-              {byHour.map((n, h) => {
-                const max = Math.max(1, ...byHour);
-                return <span key={h} className={`${s.hour} ${h >= 22 || h < 6 ? s.hourNight : ""}`} title={`${h}:00 · ${n}`}><i style={{ height: `${(n / max) * 100}%` }} /></span>;
-              })}
-            </div>
-            <div className={s.hourAxis}><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div>
           </section>
 
           <section className={`${s.glass} ${s.pCard} ${s.logCard}`}>

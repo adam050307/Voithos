@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import s from "./bedside.module.css";
 import { Logo } from "../components/Logo";
+import { Backdrop } from "../components/Backdrop";
 import Guide from "./Guide";
 import { useVoithos, api, sendLive, plain, headline } from "../lib/api";
 
@@ -299,6 +300,7 @@ export default function Bedside() {
 
   return (
     <div className={`${s.root} ${big ? s.big : ""}`}>
+      <Backdrop calm />
       <div className={`${s.dim} ${dark ? s.dimOn : ""}`} aria-hidden />
 
       <header className={s.top}>
