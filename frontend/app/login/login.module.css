@@ -26,3 +26,7 @@
 .go:disabled { opacity: .4; cursor: default; }
 .err { margin: 0; color: #ffb594; font-size: .95rem; }
 .note { margin: 0; text-align: center; font-size: .82rem; color: rgba(244,241,234,.42); }
+.prefixed { display: flex; align-items: center; min-height: 52px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); }
+.prefixed:focus-within { border-color: #7dd3c0; }
+.prefix { padding-left: 1rem; color: #f4f1ea; font-size: 1.05rem; }
+.prefixed input { flex: 1; min-height: 50px; border: none !important; background: transparent !important; padding-left: .35rem; }

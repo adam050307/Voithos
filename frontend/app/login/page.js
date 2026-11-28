@@ -18,11 +18,8 @@ export default function Login() {
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    if (role === "patient") {
-      api.getProfile().then((p) => { setName((n) => n || p.name || ""); setRoom((r) => r || p.room || ""); }).catch(() => {});
-    } else if (role === "nurse") {
-      try { setName(localStorage.getItem("voithos_me") || ""); } catch {}
-    }
+    // Each form starts empty: you type your own name, nothing is pre-filled.
+    setName(""); setRoom(""); setStaffId(""); setPassword("");
   }, [role]);
 
   const submit = async (e) => {
@@ -36,7 +33,8 @@ export default function Login() {
         setRole("patient");
         window.location.href = "/bedside/";
       } else {
-        try { localStorage.setItem("voithos_me", name.trim()); } catch {}
+        const n = name.trim().replace(/^nurse\s+/i, "");
+        try { localStorage.setItem("voithos_me", `Nurse ${n}`); } catch {}
         setRole("nurse");
         window.location.href = "/dashboard/";
       }
@@ -73,7 +71,13 @@ export default function Login() {
             <h1 className={l.h1}>{role === "patient" ? "Hello" : "Staff sign in"}</h1>
             <p className={l.sub}>{role === "patient" ? "Tell us your name so your care team knows who they're helping." : "Your name is shown to patients when you're on the way."}</p>
             <label className={l.field}><span>Your name</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={40} placeholder={role === "patient" ? "e.g. Adam" : "e.g. Nurse Amira"} />
+              {role === "nurse" ? (
+                <span className={l.prefixed}><span className={l.prefix}>Nurse</span>
+                  <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={40} aria-label="Your name" />
+                </span>
+              ) : (
+                <input value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={40} />
+              )}
             </label>
             {role === "patient" ? (
               <label className={l.field}><span>Room <em>(optional)</em></span>

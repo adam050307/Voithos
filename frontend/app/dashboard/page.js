@@ -14,7 +14,6 @@ import s from "./dashboard.module.css";
 import { Wordmark } from "../components/Chrome";
 import { useVoithos, api, plain, headline, ago, fmtDuration, langName, isEnglish, useRequireRole, setRole } from "../lib/api";
 
-const CAREGIVERS = ["Nurse Amira", "Aide Marc", "Nurse Priya", "Nurse Daniel"];
 const SIMULATE = [
   "my back's killing me again, like a seven", "Could I get some water please?", "turn off the lights",
   "J'ai mal au dos, environ six sur dix", "text my daughter that I'm okay", "I think I fell", "is someone coming?",
@@ -64,7 +63,7 @@ export default function Dashboard() {
   useRequireRole();
   const v = useVoithos();
   const { requests, room, live, insights, stats, patient, config, connected, everConnected, summary, on, now } = v;
-  const [me, setMe] = useState(CAREGIVERS[0]);
+  const [me, setMe] = useState("Nurse");
   const [sound, setSound] = useState(false);
   const [tick, setTick] = useState(0);
   const [flash, setFlash] = useState(null);           // id of a request the patient asked about again
@@ -116,9 +115,7 @@ export default function Dashboard() {
         <span className={s.barMid}>{patient?.name ? `${patient.name} · ${patient.room}` : "Caregiver dashboard"}</span>
         <div className={s.barRight}>
           <span className={`${s.live} ${connected ? s.liveOn : ""}`}>{connected ? "Live" : everConnected ? "Reconnecting" : "Connecting"}</span>
-          <select className={s.select} value={me} onChange={(e) => setMe(e.target.value)} aria-label="I am">
-            {(CAREGIVERS.includes(me) ? CAREGIVERS : [me, ...CAREGIVERS]).map((c) => <option key={c}>{c}</option>)}
-          </select>
+          <span className={s.pill}>{me}</span>
           <button className={`${s.pill} ${sound ? s.pillOn : ""}`} onClick={() => { if (!sound) chime(false); setSound(!sound); }}>{sound ? "Alarm sound on" : "Enable alarm sound"}</button>
           <button className={s.pill} onClick={() => { setRole(""); window.location.href = "/login/"; }}>Sign out</button>
         </div>
