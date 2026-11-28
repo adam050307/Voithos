@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voithos · Fallback input</title>
+<style>
+  :root { --bg:#0b1220; --panel:#131c2e; --line:#24324d; --text:#eef2f8; --muted:#94a3b8;
+          --urgent:#ef4444; --routine:#f59e0b; --action:#3b82f6; --ok:#22c55e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 18px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:16px 24px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:24px; letter-spacing:.04em; }
+  header .tag { color:var(--muted); font-size:15px; }
+  header a { margin-left:auto; color:#93c5fd; }
+  main { max-width:1100px; margin:0 auto; padding:24px; display:grid; gap:24px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  h2 { margin:0 0 12px; font-size:16px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  form { display:flex; gap:12px; flex-wrap:wrap; }
+  input[type=text] { flex:1 1 420px; font-size:22px; padding:14px 16px; border-radius:10px; border:1px solid var(--line); background:#0d1526; color:var(--text); }
+  select, button { font-size:18px; padding:12px 16px; border-radius:10px; border:1px solid var(--line); background:#1c2740; color:var(--text); cursor:pointer; }
+  button.primary { background:var(--action); border-color:var(--action); font-weight:600; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
+  .grid button { text-align:left; line-height:1.3; }
+  .grid button small { display:block; color:var(--muted); font-size:13px; margin-top:4px; }
+  .lang-row { margin:14px 0 6px; color:var(--muted); font-size:14px; }
+  #result { display:none; border-left:8px solid var(--muted); }
+  #result.URGENT { border-color:var(--urgent); } #result.ROUTINE { border-color:var(--routine); } #result.ACTION { border-color:var(--action); }
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-weight:700; font-size:15px; }
+  .pill.URGENT { background:var(--urgent); } .pill.ROUTINE { background:var(--routine); color:#111; } .pill.ACTION { background:var(--action); }
+  .reply { font-size:26px; margin:14px 0 8px; }
+  .meta { color:var(--muted); font-size:15px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  label { color:var(--muted); font-size:15px; display:flex; gap:6px; align-items:center; }
+  .err { color:#fca5a5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VOITHOS</h1>
+  <span class="tag">Fallback input: same pipeline as VoiceOS, for when the mic or VoiceOS is unavailable</span>
+  <a href="/dashboard" target="_blank">Open dashboard ↗</a>
+</header>
+<main>
+  <section class="panel">
+    <h2>Say something as the patient</h2>
+    <form id="form">
+      <input id="text" type="text" placeholder="e.g. my back's killing me again" autocomplete="off" autofocus>
+      <select id="lang" title="Language hint (optional)">
+        <option value="">Auto language</option>
+        <option value="en">English</option><option value="fr">Français</option><option value="es">Español</option>
+        <option value="ar">العربية</option><option value="zh">中文</option><option value="hi">हिन्दी</option>
+        <option value="pa">ਪੰਜਾਬੀ</option><option value="pt">Português</option><option value="it">Italiano</option>
+        <option value="de">Deutsch</option><option value="tl">Tagalog</option><option value="vi">Tiếng Việt</option>
+      </select>
+      <button class="primary" id="send" type="submit">Send</button>
+    </form>
+    <div class="row" style="margin-top:12px">
+      <label><input type="checkbox" id="speak" checked> Speak replies aloud (bedside voice)</label>
+    </div>
+  </section>
+
+  <section class="panel" id="result">
+    <div class="row"><span class="pill" id="r-pill"></span><strong id="r-cat"></strong><span class="meta" id="r-engine"></span></div>
+    <div class="reply" id="r-reply"></div>
+    <div class="meta" id="r-summary"></div>
+    <div class="meta" id="r-action"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Demo phrases (one tap)</h2>
+    <div id="phrases"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Demo controls</h2>
+    <div class="row">
+      <button id="seed">Load demo history (realistic afternoon)</button>
+      <button id="reset">Reset everything</button>
+      <span class="meta" id="ctl-msg"></span>
+    </div>
+  </section>
+</main>
+<script>
+const PHRASES = {
+  "English": [
+    ["I'm in pain, about a 7", "urgent · pain score"],
+    ["My back's killing me again", "urgent · loose wording"],
+    ["I fell, I'm on the floor", "urgent · fall"],
+    ["I can't breathe properly", "urgent · breathing"],
+    ["I need some water", "routine"],
+    ["Can you fix my pillow?", "routine"],
+    ["Turn off the lights", "action · smart home"],
+    ["I'm cold", "action · thermostat"],
+    ["Call my daughter", "action · family"],
+    ["Text my son that I'm doing okay", "action · SMS"],
+    ["Is someone coming?", "action · status"],
+    ["Never mind, I'm okay now", "action · cancel"],
+  ],
+  "Français": [
+    ["J'ai mal au dos, environ sept sur dix", "urgent · douleur"],
+    ["Je suis tombé, aidez-moi", "urgent · chute"],
+    ["J'ai soif, je voudrais de l'eau", "routine"],
+    ["Éteins la lumière, s'il te plaît", "action · lumière"],
+    ["Envoie un message à ma fille que je vais bien", "action · SMS"],
+  ],
+  "Other languages": [
+    ["Tengo sed, ¿me puede traer agua?", "Español · routine"],
+    ["Me duele mucho el pecho", "Español · urgent"],
+    ["मुझे सांस लेने में तकलीफ हो रही है", "हिन्दी · urgent breathing"],
+    ["我的头很疼，大概八分", "中文 · urgent pain 8"],
+    ["أحتاج إلى الماء من فضلك", "العربية · routine water"],
+    ["ਮੈਨੂੰ ਬਾਥਰੂਮ ਜਾਣਾ ਹੈ", "ਪੰਜਾਬੀ · routine bathroom"],
+  ],
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const box = $("#phrases");
+for (const [group, items] of Object.entries(PHRASES)) {
+  box.insertAdjacentHTML("beforeend", `<div class="lang-row">${esc(group)}</div><div class="grid"></div>`);
+  const grid = box.lastElementChild;
+  for (const [text, hint] of items) {
+    const b = document.createElement("button");
+    b.innerHTML = `${esc(text)}<small>${esc(hint)}</small>`;
+    b.onclick = () => send(text, "");
+    grid.appendChild(b);
+  }
+}
+
+function speak(text, lang) {
+  if (!$("#speak").checked || !text || !("speechSynthesis" in window)) return;
+  const code = (lang || "en").toLowerCase();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = code;
+  const voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(code));
+  if (voice) u.voice = voice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+async function send(text, lang) {
+  text = (text || "").trim();
+  if (!text) return;
+  $("#send").disabled = true;
+  try {
+    const res = await fetch("/api/requests", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text, source: "console", language: lang || null}),
+    });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.detail || res.statusText);
+    show(r);
+    speak(r.reply, r.language);
+    $("#text").value = "";
+  } catch (e) {
+    $("#result").style.display = "block";
+    $("#r-reply").innerHTML = `<span class="err">Could not reach the Voithos backend: ${esc(e.message)}</span>`;
+  } finally {
+    $("#send").disabled = false;
+    $("#text").focus();
+  }
+}
+
+function show(r) {
+  const el = $("#result");
+  el.className = "panel " + r.urgency;
+  el.style.display = "block";
+  $("#r-pill").className = "pill " + r.urgency;
+  $("#r-pill").textContent = r.urgency;
+  $("#r-cat").textContent = r.category.replace("_", " ") + (r.pain_score != null ? ` · ${r.pain_score}/10` : "");
+  $("#r-engine").textContent = `${r.engine === "claude" ? "Claude" : "keyword rules"} · ${r.latency_ms} ms · ${String(r.language || "").toUpperCase()}`
+    + (r.escalated ? " · raised by safety rule" : "") + (r.engine_error ? ` · Claude error: ${r.engine_error}` : "");
+  $("#r-reply").textContent = "“" + (r.reply || "") + "”";
+  $("#r-summary").textContent = "Dashboard: " + (r.summary_en || "");
+  $("#r-action").textContent = r.action && r.action.label ? "Action: " + r.action.label : "";
+}
+
+$("#form").onsubmit = e => { e.preventDefault(); send($("#text").value, $("#lang").value); };
+$("#seed").onclick = async () => {
+  const r = await fetch("/api/demo/seed", {method: "POST"}).then(r => r.json());
+  $("#ctl-msg").textContent = `Loaded ${r.seeded} past requests.`;
+};
+$("#reset").onclick = async () => {
+  if (!confirm("Delete every logged request and reset the room?")) return;
+  await fetch("/api/demo/reset", {method: "POST"});
+  $("#ctl-msg").textContent = "Everything reset.";
+};
+speechSynthesis && speechSynthesis.getVoices();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+.mark, .word { display: block; flex: none; }
+.word { animation: logoIn .9s cubic-bezier(.16,1,.3,1) both; }
+@keyframes logoIn { from { opacity: 0; transform: translateY(4px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .word { animation: none; } }

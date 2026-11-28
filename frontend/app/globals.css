@@ -1,0 +1,50 @@
+/* ══════════════════════════════════════════
+   VOITHOS — globals
+   Black + red, glass over a looped video.
+   Built on the Trim design system.
+══════════════════════════════════════════ */
+:root {
+  --bg:        #060607;
+  --ink:       #f0ece4;
+  --ink-2:     rgba(240,236,228,0.62);
+  --ink-3:     rgba(240,236,228,0.38);
+  --red:       #6cc2af;
+  --red-hi:    #7dd3c0;
+  --red-lo:    #2e6458;
+  --now:       #ff8a5b;
+  --soon:      #e8c07a;
+  --queue:     rgba(240,236,228,0.62);
+
+  /* glass */
+  --glass:        rgba(14,14,17,0.72);
+  --glass-strong: rgba(24,24,28,0.82);
+  --glass-line:   rgba(255,255,255,0.10);
+  --glass-hi:     inset 0 1px 0 rgba(255,255,255,0.08);
+  --glass-blur:   blur(22px) saturate(140%);
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --acc: #7dd3c0;
+  --acc-ink: #03140c;
+  --glass-bg: linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,.035) 100%);
+  --ag-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ag-orange: #7dd3c0;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color-scheme: dark; }
+body {
+  color: var(--ink);
+  font-family: var(--font-ui, "DM Sans", system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+a { color: inherit; text-decoration: none; }
+img, video, canvas, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+p, h1, h2, h3, h4 { margin: 0; }
+::selection { background: rgba(110,200,180,0.3); color: var(--ink); }
+:focus-visible { outline: 1.5px solid rgba(125,211,192,0.6); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+::-webkit-scrollbar { display: none; }
+* { scrollbar-width: none; }

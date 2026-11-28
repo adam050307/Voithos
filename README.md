@@ -29,11 +29,19 @@ The patient just talks, in their own words and their own language:
 
 ```bash
 cp .env.example .env        # then add your ANTHROPIC_API_KEY
-backend/run.sh              # creates the venv on first run; serves on :8000
+./start.sh                  # builds the website on first run (Node 20+), then starts the backend on :8000
 ```
 
-- Caregiver dashboard: `http://localhost:8000/dashboard`, or from the second laptop use the
-  `http://<ip>:8000/dashboard` address the server prints at startup
+`./start.sh --rebuild` after changing frontend code. `backend/run.sh` alone starts just the API
+and the reference pages (no Node needed).
+
+- Website: `http://localhost:8000/`
+- Bedside screen: `http://localhost:8000/bedside/` (the laptop by the bed)
+- Caregiver dashboard: `http://localhost:8000/dashboard/`, or from the second laptop use the
+  `http://<ip>:8000/dashboard/` address the server prints at startup
+- Tutorial: `http://localhost:8000/tutorial/`
+- Reference dashboard: `http://localhost:8000/classic`
+- Frontend dev: `cd frontend && npm install && npm run dev` (port 3000, talks to the backend on :8000)
 - Fallback input (test buttons, any language): `http://localhost:8000/console`
 - Connect VoiceOS: [docs/VOICEOS_SETUP.md](docs/VOICEOS_SETUP.md)
 - Demo runbook and recovery plan: [docs/DEMO.md](docs/DEMO.md)
@@ -51,5 +59,7 @@ backend/run.sh              # creates the venv on first run; serves on :8000
 | `backend/app/demo.py` | demo history seed | backend |
 | `backend/static/` | fallback console + reference dashboard | backend |
 | `voiceos-integration/` | VoiceOS manifest + MCP server (stdlib Python) | backend |
-| `frontend/` | the real dashboard (a build in `frontend/dist` is served at `/`) | frontend |
+| `frontend/` | Next.js site: landing, bedside, dashboard, tutorial (`npm run build` → `frontend/dist`, served at `/`) | frontend |
+| `frontend/app/lib/api.js` | the frontend's whole backend client: `useVoithos()` WebSocket hook + `api.*` | frontend |
+| `start.sh` | build the site if needed, then start the backend | everyone |
 | `docs/` | API contract, VoiceOS setup, demo runbook | everyone |

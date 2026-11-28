@@ -1,0 +1,26 @@
+.wrap { position: fixed; inset: 0; z-index: 60; }
+/* the spotlight: a rounded hole made with a huge shadow */
+.spot {
+  position: fixed; border-radius: 24px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(3,4,6,.78), 0 0 0 3px #7dd3c0 inset;
+}
+.card {
+  position: fixed; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 2rem));
+  padding: 1.5rem 1.6rem 1.2rem; border-radius: 22px; background: #f4f1ea; color: #101215;
+  box-shadow: 0 30px 80px -20px rgba(0,0,0,.8);
+}
+.count { margin: 0; font-size: .95rem; font-weight: 600; color: #2f8a76; }
+.title { margin: .3rem 0 0; font-family: var(--font-display); font-weight: 600; font-size: 2.1rem; line-height: 1.1; }
+.body { margin: .6rem 0 0; font-size: 1.2rem; line-height: 1.5; color: #2b2f35; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.3rem; }
+.dots { display: flex; gap: .45rem; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(16,18,21,.2); transition: background 250ms, transform 250ms; }
+.dots .dotOn { background: #101215; transform: scale(1.15); }
+.btns { display: flex; gap: .5rem; }
+.next { min-height: 56px; padding: 0 1.8rem; border-radius: 999px; border: none; background: #101215; color: #f4f1ea; font-size: 1.15rem; font-weight: 600; }
+.ghost { min-height: 56px; padding: 0 1.3rem; border-radius: 999px; border: 1.5px solid rgba(16,18,21,.3); background: transparent; color: #101215; font-size: 1.1rem; }
+.skip { display: block; margin: 1rem auto 0; min-height: 40px; border: none; background: none; color: #4a4f56; font-size: 1rem; text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 640px) {
+  .title { font-size: 1.7rem; }
+  .body { font-size: 1.08rem; }
+}
