@@ -13,7 +13,7 @@ import s from "./bedside.module.css";
 import { Logo } from "../components/Logo";
 import { Backdrop } from "../components/Backdrop";
 import Guide from "./Guide";
-import { useVoithos, api, sendLive, plain, headline } from "../lib/api";
+import { useVoithos, api, sendLive, plain, headline, useRequireRole, setRole } from "../lib/api";
 
 const QUICK = [
   ["Water", "I need water"],
@@ -74,7 +74,8 @@ function say(text, lang = "en") {
 }
 
 export default function Bedside() {
-  const { requests, room: roomState, patient, contacts, connected, everConnected, on } = useVoithos();
+  useRequireRole();
+  const { requests, room: roomState, patient, contacts, connected, everConnected, on, server_time: loadedAt } = useVoithos();
   const [lang, setLang] = useState("en");
   const langRef = useRef("en");
   useEffect(() => { langRef.current = lang; try { localStorage.setItem("voithos_lang", lang); } catch {} }, [lang]);
@@ -111,10 +112,12 @@ export default function Bedside() {
   const NICE = { en: "Nice to meet you, {n}.", fr: "Enchanté, {n}.", es: "Mucho gusto, {n}." };
   const askedAloud = useRef(false);
   useEffect(() => {
-    if (!connected || patient?.name) { setAskName(false); return; }
-    let skipped = false; try { skipped = sessionStorage.getItem("voithos_name_skip") === "1"; } catch {}
-    if (!skipped) setAskName(true);
-  }, [connected, patient?.name]);
+    // Only once we have the real profile (the snapshot), only if no name is saved,
+    // and only once per device: answered or "Not now", we don't ask again.
+    if (!connected || !loadedAt || patient?.name) { setAskName(false); return; }
+    let done = false; try { done = localStorage.getItem("voithos_name_asked") === "1"; } catch {}
+    if (!done) setAskName(true);
+  }, [connected, loadedAt, patient?.name]);
   useEffect(() => {
     if (askName && !guide && !askedAloud.current) {
       askedAloud.current = true;
@@ -131,12 +134,13 @@ export default function Bedside() {
     try {
       await api.setProfile({ name, room: roomDraft.trim() });
       if (fromWelcome) {
+        try { localStorage.setItem("voithos_name_asked", "1"); } catch {}
         setAskName(false);
         if (voiceRef.current) say((NICE[langRef.current] || NICE.en).replace("{n}", name), langRef.current);
       }
     } catch {} finally { setSaving(false); }
   };
-  const skipName = () => { try { sessionStorage.setItem("voithos_name_skip", "1"); } catch {} setAskName(false); };
+  const skipName = () => { try { localStorage.setItem("voithos_name_asked", "1"); } catch {} setAskName(false); };
   useEffect(() => { alwaysRef.current = always; }, [always]);
   useEffect(() => { pendingRef.current = pending; }, [pending]);
   useEffect(() => { voiceRef.current = voice; }, [voice]);
@@ -465,6 +469,7 @@ export default function Bedside() {
                 <span className={s.optD}>Voithos answers in the language you speak. With VoiceOS, any language works.</span>
               </div>
               <button className={s.showMe} onClick={() => { setSettings(false); setTimeout(() => setGuide(true), 250); }}>Show me how to use this</button>
+              <button className={s.typeLink} type="button" onClick={() => { setRole(""); window.location.href = "/login/"; }}>Sign out</button>
               <p className={s.sheetFoot}>Voithos uses this name in replies, on the caregiver dashboard and in messages to family.</p>
             </motion.div>
           </motion.div>

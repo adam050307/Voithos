@@ -548,7 +548,46 @@ function Shot({ src, alt }) {
 }
 
 /* ════════ MAIN ════════ */
-const NAV = ["Home", "Bedside", "Dashboard", "Voice", "Try it", "Pulse", "Team"];
+const NAV = ["Home", "Bedside", "Dashboard", "Voice", "Try it", "Pulse", "Team", "Sponsors"];
+
+/* Terminal X26 sponsors. A logo shows if frontend/public/sponsors/<slug>.(svg|png) exists,
+   otherwise a clean wordmark. Logos are drawn in white so they sit evenly on the dark glass. */
+const YC_SPONSORS = [
+  { slug: "units", name: "Units", desc: "Ontario online high school with accredited credits and AI coaching." },
+  { slug: "plyxl", name: "Plyxl", desc: "The workspace that does the work, across 200+ tools." },
+  { slug: "posthog", name: "PostHog", desc: "Product analytics, session replay and feature flags." },
+  { slug: "voiceos", name: "VoiceOS", mode: "color", desc: "A voice layer for any app. Voithos listens through it.", star: true },
+];
+const SPONSORS = [
+  { slug: "advance-labs", name: "Advance Labs", withName: true }, { slug: "front-row-ventures", name: "Front Row Ventures" },
+  { slug: "nimble", name: "Nimble" }, { slug: "sip-and-scale", name: "Sip & Scale" },
+  { slug: "lightwork-energy", name: "LightWork Energy" }, { slug: "chipfoundry", name: "ChipFoundry" },
+  { slug: "fly-io", name: "Fly.io" }, { slug: "whimsical", name: "Whimsical" }, { slug: "pcbway", name: "PCBWay" },
+  { slug: "hetzner", name: "Hetzner" }, { slug: "buildbane", name: "BuildBane", withName: true }, { slug: "novu", name: "Novu Systems", mode: "invert" },
+  { slug: "unbound", name: "Unbound" },
+];
+
+function SponsorLogo({ slug, name, big, mode = "white", withName = false }) {
+  // Wordmark first; swap in a logo only once one has actually loaded (svg, then png).
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const tryLoad = (exts) => {
+      if (!exts.length) return;
+      const url = `/sponsors/${slug}.${exts[0]}`, img = new Image();
+      img.onload = () => { if (alive) setSrc(url); };
+      img.onerror = () => tryLoad(exts.slice(1));
+      img.src = url;
+    };
+    tryLoad(["svg", "png"]);
+    return () => { alive = false; };
+  }, [slug]);
+  if (!src) return <span className={`${styles.spWord} ${big ? styles.spWordBig : ""}`}>{name}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  const look = mode === "color" ? styles.spImgColor : mode === "invert" ? styles.spImgInvert : "";
+  const img = <img src={src} alt={withName ? "" : name} className={`${styles.spImg} ${big ? styles.spImgBig : ""} ${look}`} />;
+  return withName ? <span className={styles.spWithName}>{img}<span className={styles.spWord}>{name}</span></span> : img;
+}
 
 const TEAM = [
   { name: "Zakariyah Akbar", url: "https://www.linkedin.com/in/zakariyah-akbar-b04a1324a/" },
@@ -798,6 +837,37 @@ export default function VoithosPage() {
               ))}
             </p>
             <p className={styles.pyFooter}>Voithos · prototype · works alongside the nurse call system, never instead of it</p>
+          </div>
+        </section>
+
+        {/* S7 — SPONSORS: Terminal X26 */}
+        <section className={`${styles.section} ${styles.py}`} ref={sec(7)}>
+          <div className={styles.pyBg} />
+          <div className={`${styles.pyWrap} ${styles.spWrap}`}>
+            <InView><p className={styles.pyEyebrow}>Built at Terminal X26 · Toronto</p></InView>
+            <SlideUp className={styles.pyTitle} delay={0.05}>Thank you to</SlideUp>
+            <SlideUp className={`${styles.pyTitle} ${styles.pyTitleItalic}`} delay={0.13}>our sponsors.</SlideUp>
+            <InView delay={0.2}><p className={`${styles.pySub} ${styles.spSub}`}>Voithos was built in six hours at Terminal X26, a CANtutor AI hackathon at Toronto Metropolitan University.</p></InView>
+
+            <InView delay={0.26} className={styles.spYc}>
+              <div className={styles.spYcHead}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/sponsors/ycombinator.svg" alt="" className={styles.spYcLogo} /><span>Backed by Y Combinator</span></div>
+              <div className={styles.spYcGrid}>
+                {YC_SPONSORS.map((sp) => (
+                  <div key={sp.slug} className={`${styles.spCard} ${sp.star ? styles.spCardStar : ""}`}>
+                    <div className={styles.spLogoBox}><SponsorLogo slug={sp.slug} name={sp.name} mode={sp.mode} big /></div>
+                    <p className={styles.spDesc}>{sp.desc}</p>
+                    {sp.star && <span className={styles.spBadge}>Powers Voithos</span>}
+                  </div>
+                ))}
+              </div>
+            </InView>
+
+            <InView delay={0.34} className={styles.spRest}>
+              <div className={`${styles.spTile} ${styles.spOrg}`}><span className={styles.spOrgLabel}>Organiser</span><SponsorLogo slug="cantutor" name="CANtutor AI" mode="color" /></div>
+              {SPONSORS.map((sp) => (
+                <div key={sp.slug} className={styles.spTile}><SponsorLogo slug={sp.slug} name={sp.name} mode={sp.mode} withName={sp.withName} /></div>
+              ))}
+            </InView>
           </div>
         </section>
       </div>

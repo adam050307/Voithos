@@ -262,3 +262,37 @@
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 18px 40px -12px rgba(0,0,0,.7); }
 .demoList .ghost { white-space: nowrap; text-align: left; }
 .bar, .glass { box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 10px 30px -18px rgba(0,0,0,.6) !important; }
+
+/* v10: clean and plain. Solid surfaces, one typeface, no glows, no gradients. */
+.root { background: #0c0d10; isolation: auto; }
+.bar, .glass {
+  background: #14161a !important; border: 1px solid #24272d !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; }
+.bar { border-radius: 14px; }
+.glass { border-radius: 14px; }
+.glass::before, .glass::after { display: none !important; }
+.barMid, .state, .laneHead, .count, .pill, .ghost, .ghostSm, .roomState span, .chartTick, .chartVal {
+  font-family: var(--font-ui) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.barMid { font-size: .95rem; color: #f4f1ea; font-weight: 600; }
+.laneHead { font-size: .95rem; font-weight: 600; color: #f4f1ea !important; border-bottom-color: #24272d; }
+.nowHead { color: #ff8a5b; }
+.count { font-size: .85rem; font-weight: 500; color: rgba(244,241,234,.5); }
+.pill, .ghost, .ghostSm { font-size: .88rem; font-weight: 500; background: #1b1e23 !important; border: 1px solid #2b2f36 !important;
+  color: #f4f1ea !important; box-shadow: none !important; }
+.pillOn { border-color: #7dd3c0 !important; color: #7dd3c0 !important; }
+.primary { background: #f4f1ea !important; color: #0b0d10 !important; box-shadow: none !important; }
+.liveOn::before { box-shadow: none; animation: none; }
+.h1 { font-family: var(--font-ui); font-weight: 600; font-size: 1.9rem; letter-spacing: -.01em; line-height: 1.15; }
+.red { color: #ff8a5b; font-style: normal; }
+.card, .row { background: #1a1d22 !important; border: 1px solid #2a2e35 !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important; box-shadow: none !important; border-radius: 12px; }
+.cardHot { border-color: #2a2e35 !important; border-left: 3px solid #ff8a5b !important; background: #1d1a19 !important; }
+.score { font-family: var(--font-ui); font-size: 1.05rem; box-shadow: none !important; }
+.scoreHi { border-color: #ff8a5b; color: #ff8a5b; }
+.notes li { font-family: var(--font-ui); font-size: 1rem; line-height: 1.4; }
+.logText em { font-family: var(--font-ui); font-style: normal; }
+.cardQuote, .rowQuote { font-style: normal; }
+.chartLine { filter: none; stroke: #ff8a5b; }
+.roomState span { background: #1b1e23; border-color: #2b2f36; font-size: .82rem; }
+.quote { font-family: var(--font-ui); font-style: normal; font-size: 1rem; }
+.root button, .meta, .live, .logTime, .logBy, .reason, .engine, .tag, .langBadge { font-family: var(--font-ui) !important; letter-spacing: 0 !important; text-transform: none !important; }

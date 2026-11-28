@@ -46,6 +46,7 @@ export const api = {
   reset: () => call("POST", "/api/demo/reset"),
   health: () => call("GET", "/api/health"),
   setProfile: (p) => call("PUT", "/api/profile", p),   // { name?, room? }
+  getProfile: () => call("GET", "/api/profile"),
 };
 
 /* Debounced live words, so the dashboard isn't flooded while someone talks. */
@@ -144,4 +145,17 @@ export function fmtDuration(s) {
   if (s < 60) return `${Math.round(s)}s`;
   const m = Math.floor(s / 60), r = Math.round(s % 60);
   return m < 10 && r ? `${m}m ${r}s` : `${m}m`;
+}
+
+/* ── who is using this screen (a pretend sign-in, stored on this device) ── */
+export const ROLE_KEY = "voithos_role";            // "patient" | "nurse"
+export function getRole() { try { return localStorage.getItem(ROLE_KEY) || ""; } catch { return ""; } }
+export function setRole(r) { try { r ? localStorage.setItem(ROLE_KEY, r) : localStorage.removeItem(ROLE_KEY); } catch {} }
+/* Send people who haven't picked a role to the sign-in screen first. */
+export function useRequireRole() {
+  useEffect(() => {
+    const as = new URLSearchParams(window.location.search).get("as");   // demo links: ?as=nurse / ?as=patient
+    if (as === "nurse" || as === "patient") setRole(as);
+    if (!getRole()) window.location.replace("/login/");
+  }, []);
 }

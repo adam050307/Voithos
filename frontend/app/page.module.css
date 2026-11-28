@@ -2178,3 +2178,36 @@ a.wsCard:hover { border-color: rgba(125,211,192,.55); background: rgba(10,30,22,
 .chipDone { color: #b4e8dc; background: rgba(125,211,192,.1); border-color: rgba(125,211,192,.4); }
 .tryReply { margin: 0; display: flex; flex-direction: column; gap: .3rem; font-family: var(--font-display); font-style: italic; font-size: 1.2rem; color: #dff4ee; }
 .tryReply .tryK { font-style: normal; }
+
+/* ── S7 sponsors: Terminal X26 ── */
+.spWrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .4rem; max-width: 1100px; }
+.spSub { max-width: 640px; margin: .4rem auto 1.4rem; }
+.spYc { width: 100%; padding: 1.1rem; border-radius: 22px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  backdrop-filter: blur(22px) saturate(130%); -webkit-backdrop-filter: blur(22px) saturate(130%); }
+.spYcHead { display: inline-flex; align-items: center; gap: .6rem; margin-bottom: .9rem; font-size: .9rem; font-weight: 600; color: rgba(240,236,228,.85); }
+.spYcMark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: #f26522; color: #fff; font-weight: 700; font-size: .85rem; }
+.spYcGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; }
+.spCard { position: relative; display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: 1.1rem .9rem 1rem; border-radius: 16px;
+  background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
+.spCardStar { border-color: rgba(125,211,192,.45); background: rgba(125,211,192,.06); }
+.spLogoBox { height: 44px; display: flex; align-items: center; justify-content: center; }
+.spDesc { margin: 0; font-size: .85rem; line-height: 1.4; color: rgba(240,236,228,.55); }
+.spBadge { font-size: .72rem; font-weight: 600; color: #7dd3c0; }
+.spRest { width: 100%; margin-top: .9rem; display: grid; grid-template-columns: repeat(7, 1fr); gap: .55rem; }
+.spTile { height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: 0 .6rem; border-radius: 14px;
+  background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); transition: background 200ms ease, border-color 200ms ease; }
+.spTile:hover { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+.spOrg { border-color: rgba(255,255,255,.14); }
+.spOrgLabel { font-size: .62rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(240,236,228,.4); }
+/* logos as clean white marks: works for transparent logos and ones on white backgrounds */
+.spImg { height: 22px; width: auto; max-width: 100%; object-fit: contain; filter: brightness(0) invert(1); opacity: .88; }
+.spImgInvert { filter: grayscale(1) invert(1) brightness(1.6); mix-blend-mode: screen; }
+.spImgColor { filter: none; opacity: 1; border-radius: 6px; height: 26px; }
+.spImgBig.spImgColor { height: 40px; border-radius: 9px; }
+.spImgBig { height: 32px; }
+.spWord { font-size: .88rem; font-weight: 600; color: rgba(240,236,228,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.spWordBig { font-size: 1.35rem; font-weight: 600; letter-spacing: -.01em; color: #f0ece4; }
+@media (max-width: 900px) { .spYcGrid { grid-template-columns: repeat(2, 1fr); } .spRest { grid-template-columns: repeat(3, 1fr); } }
+.spYcLogo { width: 22px; height: 22px; border-radius: 5px; }
+.spWithName { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; }
+.spWithName .spImg { height: 20px; }

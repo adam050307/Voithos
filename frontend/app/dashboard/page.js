@@ -12,8 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import s from "./dashboard.module.css";
 import { Wordmark } from "../components/Chrome";
-import { Backdrop } from "../components/Backdrop";
-import { useVoithos, api, plain, headline, ago, fmtDuration, langName, isEnglish } from "../lib/api";
+import { useVoithos, api, plain, headline, ago, fmtDuration, langName, isEnglish, useRequireRole, setRole } from "../lib/api";
 
 const CAREGIVERS = ["Nurse Amira", "Aide Marc", "Nurse Priya", "Nurse Daniel"];
 const SIMULATE = [
@@ -62,6 +61,7 @@ const LangBadge = ({ r }) => (isEnglish(r.language) ? null : <span className={s.
 
 /* ════════════════════════════ PAGE ════════════════════════════ */
 export default function Dashboard() {
+  useRequireRole();
   const v = useVoithos();
   const { requests, room, live, insights, stats, patient, config, connected, everConnected, summary, on, now } = v;
   const [me, setMe] = useState(CAREGIVERS[0]);
@@ -110,7 +110,6 @@ export default function Dashboard() {
 
   return (
     <div className={s.root}>
-      <Backdrop calm />
 
       <header className={s.bar}>
         <Wordmark />
@@ -121,6 +120,7 @@ export default function Dashboard() {
             {(CAREGIVERS.includes(me) ? CAREGIVERS : [me, ...CAREGIVERS]).map((c) => <option key={c}>{c}</option>)}
           </select>
           <button className={`${s.pill} ${sound ? s.pillOn : ""}`} onClick={() => { if (!sound) chime(false); setSound(!sound); }}>{sound ? "Alarm sound on" : "Enable alarm sound"}</button>
+          <button className={s.pill} onClick={() => { setRole(""); window.location.href = "/login/"; }}>Sign out</button>
         </div>
       </header>
 
@@ -142,11 +142,10 @@ export default function Dashboard() {
 
         <div className={s.headline}>
           <div>
-            <h1 className={s.h1}>{waiting ? <><em className={s.red}>{waiting} need{waiting === 1 ? "s" : ""} someone</em> now.</> : active.length ? "Everyone is covered." : "All quiet."}</h1>
+            <h1 className={s.h1}>{waiting ? <><span className={s.red}>{waiting} {waiting === 1 ? "patient needs" : "patients need"} someone now</span></> : active.length ? "Everyone is covered" : "All quiet"}</h1>
             <p className={s.statLine}>
               {stats?.today_total ?? 0} requests today
               {stats?.avg_response_s != null && <> · urgent answered in {fmtDuration(stats.avg_response_s)} on average</>}
-              {engine && <> · sorted by {engine}</>}
             </p>
           </div>
           <div className={s.tools}>
