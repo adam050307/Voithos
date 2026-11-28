@@ -130,7 +130,7 @@ async def message_family(kind: str, contact_key: str | None, message_text: str |
     if contact is None:
         return {"type": kind, "status": "failed", "label": f"📱 No contact called '{contact_key}'",
                 "detail": "Add the contact to .env"}
-    patient = config.PATIENT["name"]
+    patient = config.PATIENT.get("name") or "Your family member"
     if kind == "call":
         body = f"{patient} would like you to call. (Sent by Voithos from {config.PATIENT['room']})"
         label = f"📞 Asked {contact['name']} to call"
@@ -146,7 +146,7 @@ async def alert_family(req: dict) -> dict:
     contact = find_contact(config.PRIMARY_CONTACT)
     if contact is None:
         return {"type": "family_alert", "status": "failed", "label": "No primary family contact"}
-    body = (f"Voithos alert: {config.PATIENT['name']} ({config.PATIENT['room']}) reported "
+    body = (f"Voithos alert: {config.PATIENT.get('name') or 'your family member'} ({config.PATIENT.get('room') or 'bedside'}) reported "
             f"\"{req.get('summary_en') or req['text']}\" at {req['time']}. The care team has been alerted.")
     result = await asyncio.to_thread(_send_sms_sync, contact.get("phone", ""), body)
     return {"type": "family_alert", "to": contact["name"], "relation": contact["relation"], "body": body,

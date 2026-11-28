@@ -25,7 +25,7 @@ STATIC_DIR = ROOT / "backend" / "static"
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 
 PATIENT = {
-    "name": _env("PATIENT_NAME", "Robert"),
+    "name": _env("PATIENT_NAME"),  # asked for on first use
     "room": _env("PATIENT_ROOM", "Room 12"),
 }
 

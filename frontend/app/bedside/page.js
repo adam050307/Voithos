@@ -33,10 +33,41 @@ function Recognition() {
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   return R ? new R() : null;
 }
+/* Spoken replies: pick the most natural-sounding voice the device has.
+   macOS/iOS "Premium"/"Enhanced" and Edge/Chrome "Natural"/online voices sound human;
+   the novelty voices (Bells, Zarvox...) and the old robotic ones are skipped. */
+const NATURAL = /(premium|enhanced|natural|neural|siri)/i;
+const PREFERRED = {
+  en: ["Ava", "Zoe", "Samantha", "Allison", "Microsoft Aria", "Microsoft Jenny", "Google US English", "Karen", "Moira", "Serena", "Daniel"],
+  fr: ["Amélie", "Audrey", "Aurélie", "Microsoft Denise", "Microsoft Sylvie", "Google français", "Thomas"],
+  es: ["Mónica", "Paulina", "Marisol", "Microsoft Elvira", "Google español", "Jorge"],
+};
+const NOVELTY = /(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|grandma|grandpa|rocko|shelley|eddy|flo\b|reed|sandy)/i;
+let voices = [];
+if (typeof window !== "undefined" && window.speechSynthesis) {
+  const load = () => { voices = window.speechSynthesis.getVoices(); };
+  load(); window.speechSynthesis.addEventListener?.("voiceschanged", load);
+}
+function pickVoice(lang) {
+  const code = (lang || "en").split("-")[0].toLowerCase();
+  const prefs = PREFERRED[code] || [];
+  let best = null, bestScore = -1;
+  for (const v of voices) {
+    if (!v.lang.toLowerCase().startsWith(code) || NOVELTY.test(v.name)) continue;
+    const i = prefs.findIndex((p) => v.name.startsWith(p));
+    const score = (NATURAL.test(v.name) ? 100 : 0) + (i >= 0 ? 50 - i : 0) + (v.localService ? 0 : 8)
+      + (/en-US|fr-CA|es-MX/i.test(v.lang) ? 3 : 0);
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  return best;
+}
 function say(text, lang = "en") {
   if (!text) return;
   try {
-    const u = new SpeechSynthesisUtterance(text); u.rate = 0.96; u.lang = lang;
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice(lang);
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = lang; }
+    u.rate = 1; u.pitch = 1;
     window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
   } catch {}
 }
@@ -63,12 +94,48 @@ export default function Bedside() {
   const [err, setErr] = useState("");
   const [scan, setScan] = useState(false);       // switch-access scanning for people who can't speak
   const [settings, setSettings] = useState(false);
+  const [askName, setAskName] = useState(false);   // first-run "What's your name?"
+  const [nameDraft, setNameDraft] = useState("");
+  const [roomDraft, setRoomDraft] = useState("");
+  const [saving, setSaving] = useState(false);
   const [big, setBig] = useState(false);          // larger text
   const [guide, setGuide] = useState(false);
   const [now, setNow] = useState(null);
   const scanIdx = useRef(-1);
 
   const rec = useRef(null), alwaysRef = useRef(false), pendingRef = useRef(null), hold = useRef(null), voiceRef = useRef(true), mine = useRef(new Set());
+
+  /* Who are we talking to? Ask once, on first run, instead of assuming a name. */
+  const HELLO = { en: "Hello, I'm Voithos. What's your name?", fr: "Bonjour, je suis Voithos. Comment vous appelez-vous ?", es: "Hola, soy Voithos. ¿Cómo se llama?" };
+  const NICE = { en: "Nice to meet you, {n}.", fr: "Enchanté, {n}.", es: "Mucho gusto, {n}." };
+  const askedAloud = useRef(false);
+  useEffect(() => {
+    if (!connected || patient?.name) { setAskName(false); return; }
+    let skipped = false; try { skipped = sessionStorage.getItem("voithos_name_skip") === "1"; } catch {}
+    if (!skipped) setAskName(true);
+  }, [connected, patient?.name]);
+  useEffect(() => {
+    if (askName && !guide && !askedAloud.current) {
+      askedAloud.current = true;
+      if (voiceRef.current) setTimeout(() => say(HELLO[langRef.current] || HELLO.en, langRef.current), 400);
+    }
+  }, [askName, guide]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (settings || askName) { setNameDraft(patient?.name || ""); setRoomDraft(patient?.room || ""); }
+  }, [settings, askName]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveProfile = async (fromWelcome) => {
+    const name = nameDraft.trim();
+    if (fromWelcome && !name) return;
+    setSaving(true);
+    try {
+      await api.setProfile({ name, room: roomDraft.trim() });
+      if (fromWelcome) {
+        setAskName(false);
+        if (voiceRef.current) say((NICE[langRef.current] || NICE.en).replace("{n}", name), langRef.current);
+      }
+    } catch {} finally { setSaving(false); }
+  };
+  const skipName = () => { try { sessionStorage.setItem("voithos_name_skip", "1"); } catch {} setAskName(false); };
   useEffect(() => { alwaysRef.current = always; }, [always]);
   useEffect(() => { pendingRef.current = pending; }, [pending]);
   useEffect(() => { voiceRef.current = voice; }, [voice]);
@@ -338,6 +405,26 @@ export default function Bedside() {
 
       <Guide open={guide} onClose={closeGuide} />
 
+      {/* first run: ask the patient's name (they can also just say "My name is ...") */}
+      <AnimatePresence>
+        {askName && !settings && !guide && (
+          <motion.div className={s.sheetWrap} data-scan-exempt initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.form className={s.sheet} role="dialog" aria-modal="true" aria-label="What's your name?"
+              onSubmit={(e) => { e.preventDefault(); saveProfile(true); }}
+              initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+              <div className={s.sheetHead}><h2>What&apos;s your name?</h2></div>
+              <p className={s.optD}>So Voithos and your care team know who they&apos;re helping. You can also just say <em>&ldquo;My name is …&rdquo;</em>.</p>
+              <div className={s.nameForm}>
+                <input className={s.input} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Your name" autoFocus maxLength={40} aria-label="Your name" />
+                <input className={s.input} value={roomDraft} onChange={(e) => setRoomDraft(e.target.value)} placeholder="Room (optional), e.g. Room 12 or Home" maxLength={40} aria-label="Room" />
+                <button className={s.go} type="submit" disabled={!nameDraft.trim() || saving}>{saving ? "Saving…" : "Continue"}</button>
+                <button className={s.typeLink} type="button" onClick={skipName}>Not now</button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* settings sheet: set up once by a caregiver */}
       <AnimatePresence>
         {settings && (
@@ -349,6 +436,12 @@ export default function Bedside() {
                 <h2>Settings</h2>
                 <button className={s.done} onClick={() => setSettings(false)}>Done</button>
               </div>
+              <form className={s.nameForm} onSubmit={(e) => { e.preventDefault(); saveProfile(false); }}>
+                <span className={s.optL}>Who&apos;s here</span>
+                <input className={s.input} value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Patient's name" maxLength={40} aria-label="Patient's name" />
+                <input className={s.input} value={roomDraft} onChange={(e) => setRoomDraft(e.target.value)} placeholder="Room, e.g. Room 12 or Home" maxLength={40} aria-label="Room" />
+                <button className={s.go} type="submit" disabled={saving || (nameDraft.trim() === (patient?.name || "") && roomDraft.trim() === (patient?.room || ""))}>{saving ? "Saving…" : "Save"}</button>
+              </form>
               {[
                 ["Read replies out loud", "Voithos speaks back after each request.", voice, () => setVoice((v) => !v)],
                 ["Always listening", "No need to tap before speaking.", always, toggleAlways, !supported],
@@ -370,7 +463,7 @@ export default function Bedside() {
                 <span className={s.optD}>Voithos answers in the language you speak. With VoiceOS, any language works.</span>
               </div>
               <button className={s.showMe} onClick={() => { setSettings(false); setTimeout(() => setGuide(true), 250); }}>Show me how to use this</button>
-              <p className={s.sheetFoot}>{patient?.name} · {room}. Set PATIENT_NAME and PATIENT_ROOM in the backend&apos;s .env.</p>
+              <p className={s.sheetFoot}>Voithos uses this name in replies, on the caregiver dashboard and in messages to family.</p>
             </motion.div>
           </motion.div>
         )}

@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import actions, classifier, config, demo, patterns, store
+from . import actions, classifier, config, demo, mcp_http, patterns, profile, rules, store
 from .events import hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -47,6 +47,7 @@ def lan_ip() -> str | None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     store.init()
+    profile.load()
     ip = lan_ip()
     engine = f"Claude ({config.MODEL})" if config.HAS_API_KEY else "keyword rules only (no ANTHROPIC_API_KEY)"
     log.info("Voithos is up. Triage engine: %s. SMS provider: %s", engine, config.SMS_PROVIDER)
@@ -79,6 +80,11 @@ class LiveWords(BaseModel):
 
 # What the bedside microphone is hearing right now (interim speech), shown live on dashboards.
 _live: dict | None = None
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(None, description="Patient's name")
+    room: str | None = Field(None, description="Room or location, e.g. 'Room 12' or 'Home'")
 
 
 class StaffAction(BaseModel):
@@ -136,7 +142,12 @@ async def create_request(body: NewRequest) -> dict:
     text = WAKE_WORD.sub("", body.text).strip()
     if not text:
         raise HTTPException(status_code=400, detail="text is empty")
+    intro = profile.name_from_intro(text)
+    if intro:
+        return await _introduce(intro, text, body.source)
     tri = await classifier.classify(text, body.language)
+    if tri["urgency"] != "URGENT":
+        tri["reply"] = (tri["reply"] or "") + profile.ask_name_suffix(tri["language"])
     urgency, category = tri["urgency"], tri["category"]
     rec = store.insert_request({
         "created_at": time.time(), "text": text, "language": tri["language"], "urgency": urgency,
@@ -305,6 +316,33 @@ async def demo_seed() -> dict:
     return {"seeded": n}
 
 
+async def _introduce(name: str, text: str, source: str) -> dict:
+    """ "My name is Adam": remember it, greet them, and refresh every screen."""
+    profile.update(name=name)
+    rec = store.insert_request({
+        "created_at": time.time(), "text": text, "language": rules.detect_language(rules.norm(text)),
+        "urgency": "ACTION", "category": "other", "pain_score": None, "summary_en": f"Patient introduced themselves: {name}",
+        "reply": profile.greeting(name, text), "reason": "Name", "status": "done", "source": source,
+        "engine": "rules", "latency_ms": 0, "escalated": False,
+        "action": {"type": "profile", "status": "done", "label": f"👋 Patient's name set to {name}"},
+    })
+    await hub.broadcast("snapshot", snapshot())
+    return {**rec, "engine_error": None}
+
+
+@app.get("/api/profile")
+async def get_profile() -> dict:
+    return profile.get()
+
+
+@app.put("/api/profile")
+async def put_profile(body: ProfileUpdate) -> dict:
+    """Set the patient's name/room from the bedside screen or dashboard; every screen refreshes."""
+    result = profile.update(name=body.name, room=body.room)
+    await hub.broadcast("snapshot", snapshot())
+    return result
+
+
 @app.post("/api/demo/reset")
 async def demo_reset() -> dict:
     store.clear()
@@ -333,6 +371,14 @@ async def websocket(ws: WebSocket) -> None:
     finally:
         hub.remove(ws)
 
+
+async def _mcp_create(text: str, language: str | None) -> dict:
+    return await create_request(NewRequest(text=text, source="voiceos", language=language))
+
+
+mcp_http.create_request = _mcp_create
+mcp_http.get_status = patient_status
+app.include_router(mcp_http.router)
 
 app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
 

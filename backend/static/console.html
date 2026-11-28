@@ -4,43 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voithos · Fallback input</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b1220; --panel:#131c2e; --line:#24324d; --text:#eef2f8; --muted:#94a3b8;
-          --urgent:#ef4444; --routine:#f59e0b; --action:#3b82f6; --ok:#22c55e; }
-  * { box-sizing: border-box; }
-  body { margin:0; font: 18px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; align-items:center; gap:16px; padding:16px 24px; border-bottom:1px solid var(--line); }
-  header h1 { margin:0; font-size:24px; letter-spacing:.04em; }
-  header .tag { color:var(--muted); font-size:15px; }
-  header a { margin-left:auto; color:#93c5fd; }
-  main { max-width:1100px; margin:0 auto; padding:24px; display:grid; gap:24px; }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; }
-  h2 { margin:0 0 12px; font-size:16px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
-  form { display:flex; gap:12px; flex-wrap:wrap; }
-  input[type=text] { flex:1 1 420px; font-size:22px; padding:14px 16px; border-radius:10px; border:1px solid var(--line); background:#0d1526; color:var(--text); }
-  select, button { font-size:18px; padding:12px 16px; border-radius:10px; border:1px solid var(--line); background:#1c2740; color:var(--text); cursor:pointer; }
-  button.primary { background:var(--action); border-color:var(--action); font-weight:600; }
+  :root { --bg:#060607; --ink:#f0ece4; --ink2:rgba(240,236,228,.62); --ink3:rgba(240,236,228,.38);
+          --glass:rgba(18,19,22,.72); --line:rgba(255,255,255,.10); --acc:#7dd3c0; --acc-ink:#03140c;
+          --urgent:#ff8a5b; --routine:#e8c07a; --action:#7dd3c0;
+          --serif:"Cormorant Garamond", Georgia, serif; --ui:"DM Sans", system-ui, sans-serif; --mono:"DM Mono", ui-monospace, monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.45 var(--ui); background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+         background-image:radial-gradient(1000px 500px at 85% -10%, rgba(125,211,192,.08), transparent 60%); background-attachment:fixed; }
+  header { display:flex; align-items:baseline; gap:18px; padding:20px 28px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-family:var(--serif); font-style:italic; font-weight:600; font-size:30px; letter-spacing:.01em; }
+  header .tag { color:var(--ink3); font-size:14px; }
+  header a { margin-left:auto; color:var(--acc); text-decoration:none; font-size:15px; }
+  main { max-width:1100px; margin:0 auto; padding:28px; display:grid; gap:22px; }
+  .panel { background:var(--glass); border:1px solid var(--line); border-radius:22px; padding:22px; backdrop-filter:blur(22px) saturate(140%); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+  h2 { margin:0 0 14px; font-family:var(--mono); font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:.14em; color:var(--ink3); }
+  form { display:flex; gap:10px; flex-wrap:wrap; }
+  input[type=text] { flex:1 1 420px; font:inherit; font-size:20px; padding:15px 22px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--ink); outline:none; }
+  input[type=text]:focus { border-color:var(--acc); }
+  input[type=text]::placeholder { color:var(--ink3); }
+  select, button { font:inherit; font-size:15px; padding:12px 18px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); cursor:pointer; transition:background .2s, border-color .2s; }
+  button:hover { background:rgba(255,255,255,.08); }
+  select option { background:#15181c; }
+  button.primary { background:var(--ink); border-color:var(--ink); color:#0b0d10; font-weight:600; padding:12px 26px; }
   button:disabled { opacity:.5; cursor:wait; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
-  .grid button { text-align:left; line-height:1.3; }
-  .grid button small { display:block; color:var(--muted); font-size:13px; margin-top:4px; }
-  .lang-row { margin:14px 0 6px; color:var(--muted); font-size:14px; }
-  #result { display:none; border-left:8px solid var(--muted); }
-  #result.URGENT { border-color:var(--urgent); } #result.ROUTINE { border-color:var(--routine); } #result.ACTION { border-color:var(--action); }
-  .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-weight:700; font-size:15px; }
-  .pill.URGENT { background:var(--urgent); } .pill.ROUTINE { background:var(--routine); color:#111; } .pill.ACTION { background:var(--action); }
-  .reply { font-size:26px; margin:14px 0 8px; }
-  .meta { color:var(--muted); font-size:15px; }
+  .grid button { text-align:left; line-height:1.35; border-radius:16px; padding:14px 16px; }
+  .grid button small { display:block; color:var(--ink3); font-family:var(--mono); font-size:11px; letter-spacing:.04em; margin-top:5px; }
+  .lang-row { margin:18px 0 8px; font-family:var(--serif); font-style:italic; font-size:20px; color:var(--ink2); }
+  #result { display:none; border-left:3px solid var(--line); }
+  #result.URGENT { border-left-color:var(--urgent); } #result.ROUTINE { border-left-color:var(--routine); } #result.ACTION { border-left-color:var(--action); }
+  .pill { display:inline-block; padding:3px 12px; border-radius:999px; font-family:var(--mono); font-weight:500; font-size:12px; letter-spacing:.08em; border:1px solid; }
+  .pill.URGENT { color:var(--urgent); border-color:rgba(255,138,91,.5); } .pill.ROUTINE { color:var(--routine); border-color:rgba(232,192,122,.45); } .pill.ACTION { color:var(--action); border-color:rgba(125,211,192,.4); }
+  .reply { font-family:var(--serif); font-size:30px; line-height:1.25; margin:14px 0 10px; }
+  .meta { color:var(--ink3); font-size:14px; }
   .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-  label { color:var(--muted); font-size:15px; display:flex; gap:6px; align-items:center; }
-  .err { color:#fca5a5; }
+  label { color:var(--ink2); font-size:14px; display:flex; gap:8px; align-items:center; }
+  input[type=checkbox] { accent-color:var(--acc); width:16px; height:16px; }
+  .err { color:var(--urgent); }
 </style>
 </head>
 <body>
 <header>
-  <h1>VOITHOS</h1>
+  <h1>voithos.</h1>
   <span class="tag">Fallback input: same pipeline as VoiceOS, for when the mic or VoiceOS is unavailable</span>
-  <a href="/dashboard" target="_blank">Open dashboard ↗</a>
+  <a href="/dashboard" target="_blank">Open dashboard →</a>
 </header>
 <main>
   <section class="panel">

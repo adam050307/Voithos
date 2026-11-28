@@ -139,6 +139,8 @@
 .switch i { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 250ms var(--ease); }
 .switchOn { background: var(--acc); }
 .switchOn i { transform: translateX(24px); }
+.nameForm { display: flex; flex-direction: column; gap: .7rem; margin: .9rem 0 1.1rem; }
+.nameForm .go { align-self: stretch; }
 .sheetFoot { margin: 1rem 0 0; font-size: .9rem; color: var(--ink3); }
 .sheetFoot code { font-family: var(--font-mono); color: var(--ink2); }
 

@@ -48,6 +48,8 @@ TRIAGE_FIELDS = list(Triage.model_fields)
 
 def _system_prompt() -> str:
     contacts = ", ".join(f"{c['relation']} {c['name']}" for c in config.CONTACTS)
+    name = config.PATIENT.get("name")
+    patient_line = f"The patient's name is {name}." if name else "The patient's name is not known yet; don't guess one."
     return f"""You are the triage engine inside Voithos, a voice assistant at the bedside of a person with limited mobility (a hospital patient, someone with ALS or a spinal cord injury, or an elderly person living alone). Each message is one thing the patient just said aloud, transcribed by speech recognition, so expect missing punctuation and misheard words. It can be in any language.
 
 Choose exactly one urgency:
@@ -66,10 +68,9 @@ Fields:
 - message_text: for message_family, the message to send, in the patient's language, first person, as the patient would write it; otherwise null.
 - reason: why this urgency, English, max 10 words.
 
-The patient is {config.PATIENT['name']}. Known family contacts: {contacts}."""
+{patient_line} Known family contacts: {contacts}."""
 
 
-SYSTEM = _system_prompt()
 
 _client = (
     anthropic.AsyncAnthropic(max_retries=1, timeout=config.CLAUDE_TIMEOUT_S) if config.HAS_API_KEY else None
@@ -92,7 +93,7 @@ async def _ask_claude(text: str, language_hint: str | None) -> dict:
     resp = await _client.messages.parse(  # type: ignore[union-attr]
         model=config.MODEL,
         max_tokens=1024,
-        system=SYSTEM,
+        system=_system_prompt(),
         messages=[{"role": "user", "content": content}],
         output_format=Triage,
         **_model_kwargs(),
@@ -162,7 +163,7 @@ async def summarize(requests: list[dict], insights: list[dict]) -> dict:
         lines.append(f"{r['time']} {r['urgency']} {r['category']}{score}: {r.get('summary_en') or r['text']} "
                      f"[status {r['status']}, language {r.get('language') or '?'}]")
     prompt = (
-        f"Today's Voithos request log for {config.PATIENT['name']} ({config.PATIENT['room']}):\n"
+        f"Today's Voithos request log for {config.PATIENT.get('name') or 'the patient'} ({config.PATIENT.get('room') or 'no room set'}):\n"
         + "\n".join(lines)
         + "\n\nWrite a handover note for the next caregiver in at most 3 short sentences of plain English: "
         "the main patterns (how often, and pain-score trends), anything still open, and one suggested follow-up. "

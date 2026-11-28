@@ -45,6 +45,7 @@ export const api = {
   seed: () => call("POST", "/api/demo/seed"),
   reset: () => call("POST", "/api/demo/reset"),
   health: () => call("GET", "/api/health"),
+  setProfile: (p) => call("PUT", "/api/profile", p),   // { name?, room? }
 };
 
 /* Debounced live words, so the dashboard isn't flooded while someone talks. */

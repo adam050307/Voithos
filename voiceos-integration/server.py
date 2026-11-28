@@ -107,6 +107,11 @@ def voithos_request(args: dict) -> dict:
     if not text:
         raise ToolError("utterance is empty: pass the user's exact words.")
     r = http("POST", "/api/requests", {"text": text, "source": "voiceos", "language": args.get("language")})
+    return format_request_result(r, text)
+
+
+def format_request_result(r: dict, text: str) -> dict:
+    """Shared with the backend's HTTP MCP endpoint (/mcp)."""
     action = r.get("action") or {}
     happened = action.get("label") or URGENCY_LABEL.get(r.get("urgency"), "Logged")
     title = r.get("summary_en") or text
@@ -128,7 +133,10 @@ def voithos_request(args: dict) -> dict:
 
 def voithos_status(args: dict) -> dict:
     lang = urllib.parse.quote(str(args.get("language") or "en"))
-    s = http("GET", f"/api/status?lang={lang}")
+    return format_status_result(http("GET", f"/api/status?lang={lang}"))
+
+
+def format_status_result(s: dict) -> dict:
     rows = [
         {"title": o.get("summary_en") or o.get("category"),
          "subtitle": (f"{o['acknowledged_by']} is on the way" if o.get("status") == "acknowledged"

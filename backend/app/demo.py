@@ -50,7 +50,7 @@ def seed(now: float | None = None) -> int:
         elif category == "message_family":
             action = {"type": "message", "to": daughter["name"], "relation": "daughter", "provider": "mock",
                       "status": "simulated", "label": f"📱 Texted {daughter['name']}: “I'm feeling a bit better”",
-                      "body": f"Message from {config.PATIENT['name']}: \"I'm feeling a bit better\""}
+                      "body": f"Message from {config.PATIENT.get('name') or 'your family member'}: \"I'm feeling a bit better\""}
         store.insert_request({
             "created_at": created, "text": text, "language": lang, "urgency": urgency, "category": category,
             "pain_score": pain, "summary_en": summary, "reply": "", "reason": "Demo history",

@@ -144,7 +144,7 @@ def open_requests() -> list[dict]:
 def clear() -> None:
     with _lock:
         _db().execute("DELETE FROM requests")
-        _db().execute("DELETE FROM kv")
+        _db().execute("DELETE FROM kv WHERE key NOT IN ('profile', 'asked_name')")
         _db().execute("DELETE FROM sqlite_sequence WHERE name = 'requests'")
         _db().commit()
 
